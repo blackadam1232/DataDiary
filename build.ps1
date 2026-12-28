@@ -76,7 +76,7 @@ if (-not (Test-Path $ksPath)) {
     if ($LASTEXITCODE -ne 0) { throw "keytool failed" }
 }
 
-& $apksigner sign --ks $ksPath --ks-pass "pass:$ksPass" --ks-key-alias $keyAlias --key-pass "pass:$keyPass" --min-sdk-version 24 --out DataDiary.apk build\aligned.apk
+& $apksigner sign --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --ks $ksPath --ks-pass "pass:$ksPass" --ks-key-alias $keyAlias --key-pass "pass:$keyPass" --min-sdk-version 24 --out DataDiary.apk build\aligned.apk
 if ($LASTEXITCODE -ne 0) { throw "apksigner sign failed" }
 
 & $apksigner verify -v --min-sdk-version 24 DataDiary.apk

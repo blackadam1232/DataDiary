@@ -166,17 +166,21 @@ final class DataRepository {
 
     @SuppressWarnings("deprecation")
     boolean isUsageAccessAllowed() {
-        AppOpsManager ops = (AppOpsManager) ctx.getSystemService(Context.APP_OPS_SERVICE);
-        if (ops == null) return false;
-        int mode;
-        if (Build.VERSION.SDK_INT >= 29) {
-            mode = ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS,
-                    Process.myUid(), ctx.getPackageName());
-        } else {
-            mode = ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS,
-                    Process.myUid(), ctx.getPackageName());
+        try {
+            AppOpsManager ops = (AppOpsManager) ctx.getSystemService(Context.APP_OPS_SERVICE);
+            if (ops == null) return false;
+            int mode;
+            if (Build.VERSION.SDK_INT >= 29) {
+                mode = ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS,
+                        Process.myUid(), ctx.getPackageName());
+            } else {
+                mode = ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS,
+                        Process.myUid(), ctx.getPackageName());
+            }
+            return mode == AppOpsManager.MODE_ALLOWED;
+        } catch (Throwable ignored) {
+            return false;
         }
-        return mode == AppOpsManager.MODE_ALLOWED;
     }
 
     long getLimitMb() {
@@ -245,7 +249,7 @@ final class DataRepository {
         try {
             NetworkStats.Bucket b = nsm.querySummaryForDevice(type, null, from, to);
             return b == null ? 0L : Math.max(0L, b.getRxBytes() + b.getTxBytes());
-        } catch (Exception ignored) {
+        } catch (Throwable ignored) {
             return 0L;
         }
     }
@@ -474,10 +478,10 @@ final class DataRepository {
                 }
                 acc[idx] += bytes;
             }
-        } catch (Exception ignored) {
+        } catch (Throwable ignored) {
         } finally {
             if (stats != null) {
-                try { stats.close(); } catch (Exception ignored) {}
+                try { stats.close(); } catch (Throwable ignored) {}
             }
         }
     }
@@ -500,11 +504,13 @@ final class DataRepository {
                 String pkg = pkgs[0];
                 try {
                     ApplicationInfo ai = pm.getApplicationInfo(pkg, 0);
-                    String label = pm.getApplicationLabel(ai).toString();
-                    Drawable icon = pm.getApplicationIcon(ai);
+                    CharSequence labelCs = pm.getApplicationLabel(ai);
+                    String label = labelCs != null ? labelCs.toString() : pkg;
+                    Drawable icon = null;
+                    try { icon = pm.getApplicationIcon(ai); } catch (Throwable ignored) {}
                     boolean sys = (ai.flags & ApplicationInfo.FLAG_SYSTEM) != 0;
                     meta = new AppMeta(label, pkg, icon, sys);
-                } catch (Exception e) {
+                } catch (Throwable e) {
                     meta = new AppMeta(pkg, pkg, null, false);
                 }
             } else {

@@ -3,7 +3,10 @@ package com.shiva.datadiary;
 import android.animation.ObjectAnimator;
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
@@ -13,6 +16,7 @@ import android.text.Editable;
 import android.text.InputType;
 import android.text.TextUtils;
 import android.text.TextWatcher;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -96,17 +100,44 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        repo = new DataRepository(this);
-        theme = Theme.of(repo.isDarkTheme());
-        applySystemBars();
-        if (savedInstanceState != null) {
-            currentTab = savedInstanceState.getInt("tab", TAB_OVERVIEW);
-            chartDays = savedInstanceState.getInt("chartDays", 7);
-            chartMode = savedInstanceState.getInt("chartMode", BarChartView.MODE_MOBILE);
-            appsRange = savedInstanceState.getInt("appsRange", DataRepository.RANGE_TODAY);
-            appsNetFilter = savedInstanceState.getInt("appsNetFilter", 0);
+        installCrashRecorder();
+        try {
+            repo = new DataRepository(this);
+            theme = Theme.of(repo.isDarkTheme());
+            if (savedInstanceState != null) {
+                currentTab = savedInstanceState.getInt("tab", TAB_OVERVIEW);
+                chartDays = savedInstanceState.getInt("chartDays", 7);
+                chartMode = savedInstanceState.getInt("chartMode", BarChartView.MODE_MOBILE);
+                appsRange = savedInstanceState.getInt("appsRange", DataRepository.RANGE_TODAY);
+                appsNetFilter = savedInstanceState.getInt("appsNetFilter", 0);
+            }
+            buildShell();
+            applySystemBars();
+
+            // If previous run crashed, display diagnostic screen instead of looping crashes
+            SharedPreferences crashPrefs = getSharedPreferences("crash", 0);
+            String lastCrash = crashPrefs.getString("last", null);
+            if (lastCrash != null && !lastCrash.isEmpty()) {
+                crashPrefs.edit().remove("last").apply();
+                showErrorScreen("Recovered from a previous error", lastCrash);
+                return;
+            }
+        } catch (Throwable t) {
+            showFallbackCrashScreen(Log.getStackTraceString(t));
         }
-        buildShell();
+    }
+
+    private void installCrashRecorder() {
+        final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
+            @Override public void uncaughtException(Thread thread, Throwable throwable) {
+                try {
+                    String trace = Log.getStackTraceString(throwable);
+                    getSharedPreferences("crash", 0).edit().putString("last", trace).commit();
+                } catch (Throwable ignored) {}
+                if (prev != null) prev.uncaughtException(thread, throwable);
+            }
+        });
     }
 
     @Override protected void onSaveInstanceState(Bundle out) {
@@ -120,7 +151,12 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
-        refreshAll(false);
+        if (shell == null || contentHost == null || repo == null) return;
+        try {
+            refreshAll(false);
+        } catch (Throwable t) {
+            showErrorScreen("Could not load screen", Log.getStackTraceString(t));
+        }
     }
 
     @Override protected void onDestroy() {
@@ -131,29 +167,34 @@ public class MainActivity extends Activity {
 
     @SuppressWarnings("deprecation")
     private void applySystemBars() {
-        Window w = getWindow();
-        w.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-        w.setStatusBarColor(theme.bg);
-        w.setNavigationBarColor(theme.navBg);
-        if (Build.VERSION.SDK_INT >= 30) {
-            WindowInsetsController ctrl = w.getInsetsController();
-            if (ctrl != null) {
-                int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                        | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-                ctrl.setSystemBarsAppearance(theme.dark ? 0 : mask, mask);
+        try {
+            Window w = getWindow();
+            if (w == null) return;
+            w.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+            w.setStatusBarColor(theme.bg);
+            w.setNavigationBarColor(theme.navBg);
+            View decor = w.peekDecorView();
+            if (decor == null) return;
+            if (Build.VERSION.SDK_INT >= 30) {
+                WindowInsetsController ctrl = w.getInsetsController();
+                if (ctrl != null) {
+                    int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                            | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                    ctrl.setSystemBarsAppearance(theme.dark ? 0 : mask, mask);
+                }
+            } else if (Build.VERSION.SDK_INT >= 23) {
+                int flags = decor.getSystemUiVisibility();
+                if (!theme.dark) {
+                    flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                    if (Build.VERSION.SDK_INT >= 26) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                } else {
+                    flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                    if (Build.VERSION.SDK_INT >= 26) flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+                }
+                decor.setSystemUiVisibility(flags);
             }
-        } else if (Build.VERSION.SDK_INT >= 23) {
-            int flags = w.getDecorView().getSystemUiVisibility();
-            if (!theme.dark) {
-                flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-                if (Build.VERSION.SDK_INT >= 26) flags |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-            } else {
-                flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-                if (Build.VERSION.SDK_INT >= 26) flags &= ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
-            }
-            w.getDecorView().setSystemUiVisibility(flags);
-        }
-        w.setBackgroundDrawable(new ColorDrawable(theme.bg));
+            w.setBackgroundDrawable(new ColorDrawable(theme.bg));
+        } catch (Throwable ignored) {}
     }
 
     private void buildShell() {
@@ -202,8 +243,8 @@ public class MainActivity extends Activity {
                 boolean nextDark = !repo.isDarkTheme();
                 repo.setDarkTheme(nextDark);
                 theme = Theme.of(nextDark);
-                applySystemBars();
                 buildShell();
+                applySystemBars();
                 if (!permissionGranted) {
                     renderPermissionScreen();
                 } else {
@@ -338,30 +379,40 @@ public class MainActivity extends Activity {
         final boolean toastOnFinish = showToast;
         executor.execute(new Runnable() {
             @Override public void run() {
-                repo.sync90Days();
-                final DataRepository.OverviewStats newStats = repo.computeStats();
-                final List<DataRepository.DayEntry> hist = repo.getAllHistoryDesc();
-                final List<DataRepository.AppUsage> apps = repo.queryAppUsage(appsRange);
-                final List<DataRepository.AppUsage> tApps = (appsRange == DataRepository.RANGE_TODAY)
-                        ? apps : repo.queryAppUsage(DataRepository.RANGE_TODAY);
+                try {
+                    repo.sync90Days();
+                    final DataRepository.OverviewStats newStats = repo.computeStats();
+                    final List<DataRepository.DayEntry> hist = repo.getAllHistoryDesc();
+                    final List<DataRepository.AppUsage> apps = repo.queryAppUsage(appsRange);
+                    final List<DataRepository.AppUsage> tApps = (appsRange == DataRepository.RANGE_TODAY)
+                            ? apps : repo.queryAppUsage(DataRepository.RANGE_TODAY);
 
-                runOnUiThread(new Runnable() {
-                    @Override public void run() {
-                        if (isGone() || gen != loadGen.get()) return;
-                        stopRefreshSpin();
-                        stats = newStats;
-                        allHistory = hist;
-                        todayApps = tApps;
-                        filteredAppsCache = apps;
-                        updateHeaderSubtitle();
-                        boolean animate = !initialAnimated;
-                        initialAnimated = true;
-                        renderCurrentTab(animate);
-                        if (toastOnFinish) {
-                            Toast.makeText(MainActivity.this, "Usage updated", Toast.LENGTH_SHORT).show();
+                    runOnUiThread(new Runnable() {
+                        @Override public void run() {
+                            if (isGone() || gen != loadGen.get()) return;
+                            stopRefreshSpin();
+                            stats = newStats;
+                            allHistory = hist;
+                            todayApps = tApps;
+                            filteredAppsCache = apps;
+                            updateHeaderSubtitle();
+                            boolean animate = !initialAnimated;
+                            initialAnimated = true;
+                            renderCurrentTab(animate);
+                            if (toastOnFinish) {
+                                Toast.makeText(MainActivity.this, "Usage updated", Toast.LENGTH_SHORT).show();
+                            }
                         }
-                    }
-                });
+                    });
+                } catch (final Throwable t) {
+                    runOnUiThread(new Runnable() {
+                        @Override public void run() {
+                            if (isGone() || gen != loadGen.get()) return;
+                            stopRefreshSpin();
+                            showErrorScreen("Could not read usage stats", Log.getStackTraceString(t));
+                        }
+                    });
+                }
             }
         });
     }
@@ -522,14 +573,84 @@ public class MainActivity extends Activity {
         parent.addView(row);
     }
 
+    private void showErrorScreen(String heading, final String details) {
+        if (contentHost == null) {
+            showFallbackCrashScreen(details);
+            return;
+        }
+        ScrollView sv = new ScrollView(this);
+        LinearLayout outer = new LinearLayout(this);
+        outer.setOrientation(LinearLayout.VERTICAL);
+        outer.setPadding(dp(20), dp(24), dp(20), dp(24));
+
+        LinearLayout card = makeCard(20, 18);
+        TextView title = new TextView(this);
+        title.setText(heading);
+        Theme.styleText(title, 18, theme.danger, Theme.FONT_BOLD, false);
+        card.addView(title);
+
+        TextView msg = new TextView(this);
+        msg.setText(details);
+        msg.setPadding(dp(10), dp(10), dp(10), dp(10));
+        msg.setBackground(theme.rounded(this, theme.surfaceAlt, 10));
+        msg.setTextIsSelectable(true);
+        Theme.styleText(msg, 11.5f, theme.textSecondary, Theme.FONT_REGULAR, true);
+        card.addView(msg, matchWrapMarginTop(12));
+
+        TextView copyBtn = makePrimaryButton("Copy Error Details", new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                ClipboardManager cm = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                if (cm != null) {
+                    cm.setPrimaryClip(ClipData.newPlainText("Data Diary Error", details));
+                    Toast.makeText(MainActivity.this, "Copied", Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+        LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(46));
+        cLp.topMargin = dp(14);
+        card.addView(copyBtn, cLp);
+
+        TextView retryBtn = makePrimaryButton("Retry", new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                refreshAll(false);
+            }
+        });
+        LinearLayout.LayoutParams rLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(46));
+        rLp.topMargin = dp(10);
+        card.addView(retryBtn, rLp);
+
+        outer.addView(card);
+        sv.addView(outer);
+        swapContent(sv, false);
+    }
+
+    private void showFallbackCrashScreen(String details) {
+        ScrollView sv = new ScrollView(this);
+        sv.setBackgroundColor(0xFF0A0E17);
+        TextView tv = new TextView(this);
+        tv.setPadding(48, 72, 48, 72);
+        tv.setTextColor(0xFFF1F5F9);
+        tv.setTextSize(12);
+        tv.setTextIsSelectable(true);
+        tv.setText("Data Diary startup error:\n\n" + details);
+        sv.addView(tv);
+        setContentView(sv);
+    }
+
     private void renderCurrentTab(boolean animate) {
         if (stats == null) return;
-        if (currentTab == TAB_OVERVIEW) {
-            swapContent(buildOverviewTab(animate), animate);
-        } else if (currentTab == TAB_APPS) {
-            swapContent(buildAppsTab(), animate);
-        } else {
-            swapContent(buildDiaryTab(), animate);
+        try {
+            if (currentTab == TAB_OVERVIEW) {
+                swapContent(buildOverviewTab(animate), animate);
+            } else if (currentTab == TAB_APPS) {
+                swapContent(buildAppsTab(), animate);
+            } else {
+                swapContent(buildDiaryTab(), animate);
+            }
+        } catch (Throwable t) {
+            showErrorScreen("Could not render screen", Log.getStackTraceString(t));
         }
     }
 
@@ -1105,15 +1226,24 @@ public class MainActivity extends Activity {
         final int reqRange = appsRange;
         executor.execute(new Runnable() {
             @Override public void run() {
-                final List<DataRepository.AppUsage> list = repo.queryAppUsage(reqRange);
-                runOnUiThread(new Runnable() {
-                    @Override public void run() {
-                        if (isGone() || gen != appsGen.get()) return;
-                        filteredAppsCache = list;
-                        if (reqRange == DataRepository.RANGE_TODAY) todayApps = list;
-                        populateAppsList();
-                    }
-                });
+                try {
+                    final List<DataRepository.AppUsage> list = repo.queryAppUsage(reqRange);
+                    runOnUiThread(new Runnable() {
+                        @Override public void run() {
+                            if (isGone() || gen != appsGen.get()) return;
+                            filteredAppsCache = list;
+                            if (reqRange == DataRepository.RANGE_TODAY) todayApps = list;
+                            populateAppsList();
+                        }
+                    });
+                } catch (Throwable ignored) {
+                    runOnUiThread(new Runnable() {
+                        @Override public void run() {
+                            if (isGone() || gen != appsGen.get()) return;
+                            if (appsSummaryText != null) appsSummaryText.setText("Could not load apps for this range.");
+                        }
+                    });
+                }
             }
         });
     }
@@ -1414,7 +1544,7 @@ public class MainActivity extends Activity {
             @Override public void onClick(View v) {
                 String csv = repo.buildCsv();
                 Intent share = new Intent(Intent.ACTION_SEND)
-                        .setType("text/csv")
+                        .setType("text/plain")
                         .putExtra(Intent.EXTRA_SUBJECT, "Data Diary Export")
                         .putExtra(Intent.EXTRA_TEXT, csv);
                 startActivity(Intent.createChooser(share, "Export Data Diary CSV"));

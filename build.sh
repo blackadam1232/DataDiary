@@ -62,6 +62,9 @@ if [ ! -f "$KS_PATH" ]; then
 fi
 
 "$APKSIGNER" sign \
+  --v1-signing-enabled true \
+  --v2-signing-enabled true \
+  --v3-signing-enabled true \
   --ks "$KS_PATH" \
   --ks-pass "pass:$KS_PASS" \
   --ks-key-alias "$KEY_ALIAS" \

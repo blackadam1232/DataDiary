@@ -1,6 +1,7 @@
 package com.shiva.datadiary;
 
 import android.content.Context;
+import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Rect;
@@ -33,10 +34,7 @@ final class Icons {
 
     static void setTinted(ImageView iv, int resId, int tintColor) {
         iv.setImageResource(resId);
-        Drawable d = iv.getDrawable();
-        if (d != null) {
-            d.mutate().setTint(tintColor);
-        }
+        iv.setImageTintList(ColorStateList.valueOf(tintColor));
     }
 
     static Drawable letterAvatar(Context ctx, String label, int uid) {
