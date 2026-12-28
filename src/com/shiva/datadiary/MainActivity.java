@@ -675,7 +675,7 @@ public class MainActivity extends Activity {
 
         View vDiv2 = new View(this);
         vDiv2.setBackgroundColor(theme.border);
-        footer.addView(vDiv2, vdLp);
+        footer.addView(vDiv2, new LinearLayout.LayoutParams(vdLp));
 
         footer.addView(buildHeroFooterCol("Combined", DataRepository.formatBytes(stats.todayMobile + stats.todayWifi), theme.textPrimary),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));

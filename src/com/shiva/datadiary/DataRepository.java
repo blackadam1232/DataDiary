@@ -36,7 +36,15 @@ final class DataRepository {
     static final int RANGE_7D = 1;
     static final int RANGE_MONTH = 2;
 
-    final SimpleDateFormat keyFmt = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+    private static final ThreadLocal<SimpleDateFormat> KEY_FMT = new ThreadLocal<SimpleDateFormat>() {
+        @Override protected SimpleDateFormat initialValue() {
+            return new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+        }
+    };
+
+    private static SimpleDateFormat keyFmt() {
+        return KEY_FMT.get();
+    }
     private final SharedPreferences history;
     private final SharedPreferences prefs;
     private final Context ctx;
@@ -232,10 +240,6 @@ final class DataRepository {
         }
     }
 
-    boolean hasDay(String dayKey) {
-        return history.contains(dayKey);
-    }
-
     private long queryDeviceTotal(NetworkStatsManager nsm, int type, long from, long to) {
         if (nsm == null) return 0L;
         try {
@@ -261,7 +265,7 @@ final class DataRepository {
             long to = (i == 0) ? now : day(i - 1).getTimeInMillis();
             long m = queryDeviceTotal(nsm, ConnectivityManager.TYPE_MOBILE, from, to);
             long w = queryDeviceTotal(nsm, ConnectivityManager.TYPE_WIFI, from, to);
-            String k = keyFmt.format(new Date(from));
+            String k = keyFmt().format(new Date(from));
             long[] old = getDayBytes(k);
             if (m + w > 0 || old[0] + old[1] > 0) {
                 long nm = Math.max(m, old[0]);
@@ -275,13 +279,13 @@ final class DataRepository {
 
     OverviewStats computeStats() {
         long limitBytes = getLimitMb() * MB;
-        String todayKey = keyFmt.format(day(0).getTime());
+        String todayKey = keyFmt().format(day(0).getTime());
         long[] today = getDayBytes(todayKey);
 
         // Current streak (ending yesterday, plus today counts if under limit? Keep v1.1 semantics: completed days prior to today)
         int streak = 0;
         for (int i = 1; i < 365; i++) {
-            String k = keyFmt.format(day(i).getTime());
+            String k = keyFmt().format(day(i).getTime());
             if (!history.contains(k) || getDayBytes(k)[0] > limitBytes) break;
             streak++;
         }
@@ -320,7 +324,7 @@ final class DataRepository {
         int dim = now.getActualMaximum(Calendar.DAY_OF_MONTH);
         long monthM = 0L, monthW = 0L;
         for (int i = 0; i < dom; i++) {
-            long[] v = getDayBytes(keyFmt.format(day(i).getTime()));
+            long[] v = getDayBytes(keyFmt().format(day(i).getTime()));
             monthM += v[0];
             monthW += v[1];
         }
@@ -330,7 +334,7 @@ final class DataRepository {
         long sum7 = 0L;
         int count7 = 0;
         for (int i = 0; i < 7; i++) {
-            String k = keyFmt.format(day(i).getTime());
+            String k = keyFmt().format(day(i).getTime());
             if (history.contains(k) || i == 0) {
                 sum7 += getDayBytes(k)[0];
                 count7++;
@@ -350,8 +354,8 @@ final class DataRepository {
 
     private boolean isNextDay(String a, String b) {
         try {
-            Date da = keyFmt.parse(a);
-            Date db = keyFmt.parse(b);
+            Date da = keyFmt().parse(a);
+            Date db = keyFmt().parse(b);
             if (da == null || db == null) return false;
             long diff = Math.abs(db.getTime() - da.getTime());
             return diff >= 20L * 3600_000L && diff <= 28L * 3600_000L;
@@ -364,7 +368,7 @@ final class DataRepository {
         List<DayEntry> out = new ArrayList<DayEntry>(count);
         for (int i = count - 1; i >= 0; i--) {
             long ms = day(i).getTimeInMillis();
-            String k = keyFmt.format(new Date(ms));
+            String k = keyFmt().format(new Date(ms));
             boolean exists = history.contains(k);
             long[] v = getDayBytes(k);
             out.add(new DayEntry(k, ms, v[0], v[1], exists));
@@ -379,7 +383,7 @@ final class DataRepository {
         for (String k : keys) {
             long ms;
             try {
-                Date d = keyFmt.parse(k);
+                Date d = keyFmt().parse(k);
                 ms = d != null ? d.getTime() : 0L;
             } catch (Exception e) {
                 ms = 0L;

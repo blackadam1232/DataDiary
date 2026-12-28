@@ -74,6 +74,7 @@ final class UsageHeatmapView extends View {
 
     @Override protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
+        if (entries.isEmpty() || getWidth() <= 0 || getHeight() <= 0) return;
         float gap = Theme.dpf(getContext(), 5);
         float cellW = (getWidth() - gap * (cols - 1)) / cols;
         float cellH = (getHeight() - gap * (rows - 1)) / rows;

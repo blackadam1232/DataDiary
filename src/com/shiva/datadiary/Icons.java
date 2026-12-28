@@ -2,12 +2,14 @@ package com.shiva.datadiary;
 
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.ColorFilter;
 import android.graphics.Paint;
-import android.graphics.PixelFormat;
-import android.graphics.RectF;
+import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.ShapeDrawable;
+import android.graphics.drawable.shapes.RoundRectShape;
+import android.graphics.drawable.shapes.Shape;
 import android.widget.ImageView;
+import java.util.Locale;
 
 /**
  * Helper utilities for crisp tinted vector icons and clean fallback app avatars.
@@ -40,31 +42,31 @@ final class Icons {
     static Drawable letterAvatar(Context ctx, String label, int uid) {
         final String letter;
         if (label != null && label.trim().length() > 0) {
-            letter = label.trim().substring(0, 1).toUpperCase(java.util.Locale.US);
+            letter = label.trim().substring(0, 1).toUpperCase(Locale.US);
         } else {
             letter = "S";
         }
-        final int bg = AVATAR_PALETTE[Math.abs(uid + labelHash(label)) % AVATAR_PALETTE.length];
+        final int bg = AVATAR_PALETTE[((uid + labelHash(label)) & 0x7FFFFFFF) % AVATAR_PALETTE.length];
         final float r = Theme.dpf(ctx, 10);
-        return new Drawable() {
-            final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-            @Override public void draw(Canvas c) {
-                RectF rect = new RectF(getBounds());
-                p.setColor(bg);
-                c.drawRoundRect(rect, r, r, p);
-                p.setColor(0xFFFFFFFF);
-                p.setTextAlign(Paint.Align.CENTER);
-                p.setTypeface(Theme.FONT_BOLD);
-                p.setTextSize(rect.height() * 0.44f);
-                Paint.FontMetrics fm = p.getFontMetrics();
-                float cy = rect.centerY() - (fm.ascent + fm.descent) / 2f;
-                c.drawText(letter, rect.centerX(), cy, p);
+        final float[] radii = new float[]{r, r, r, r, r, r, r, r};
+        final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        textPaint.setColor(0xFFFFFFFF);
+        textPaint.setTextAlign(Paint.Align.CENTER);
+        textPaint.setTypeface(Theme.FONT_BOLD);
+
+        ShapeDrawable sd = new ShapeDrawable(new RoundRectShape(radii, null, null)) {
+            @Override protected void onDraw(Shape shape, Canvas canvas, Paint paint) {
+                paint.setAntiAlias(true);
+                paint.setColor(bg);
+                shape.draw(canvas, paint);
+                Rect bounds = getBounds();
+                textPaint.setTextSize(bounds.height() * 0.44f);
+                Paint.FontMetrics fm = textPaint.getFontMetrics();
+                float cy = bounds.exactCenterY() - (fm.ascent + fm.descent) / 2f;
+                canvas.drawText(letter, bounds.exactCenterX(), cy, textPaint);
             }
-            @Override public void setAlpha(int alpha) { p.setAlpha(alpha); }
-            @Override public void setColorFilter(ColorFilter cf) { p.setColorFilter(cf); }
-            @SuppressWarnings("deprecation")
-            @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
         };
+        return sd;
     }
 
     private static int labelHash(String s) {

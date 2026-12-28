@@ -185,15 +185,6 @@ final class Theme {
         }
     }
 
-    static int blend(int c1, int c2, float t) {
-        float clamped = Math.max(0f, Math.min(1f, t));
-        int a = Math.round(Color.alpha(c1) + (Color.alpha(c2) - Color.alpha(c1)) * clamped);
-        int r = Math.round(Color.red(c1) + (Color.red(c2) - Color.red(c1)) * clamped);
-        int g = Math.round(Color.green(c1) + (Color.green(c2) - Color.green(c1)) * clamped);
-        int b = Math.round(Color.blue(c1) + (Color.blue(c2) - Color.blue(c1)) * clamped);
-        return Color.argb(a, r, g, b);
-    }
-
     static int withAlpha(int color, int alpha) {
         return Color.argb(Math.max(0, Math.min(255, alpha)), Color.red(color), Color.green(color), Color.blue(color));
     }

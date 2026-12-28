@@ -41,6 +41,9 @@ final class BarChartView extends View {
     private final Paint labelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint linePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint selBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint gridPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint pillBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint pillTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect = new RectF();
     private final SimpleDateFormat dowFmt = new SimpleDateFormat("EEE", Locale.US);
     private final SimpleDateFormat dayNumFmt = new SimpleDateFormat("d", Locale.US);
@@ -54,6 +57,9 @@ final class BarChartView extends View {
         linePaint.setStrokeWidth(Theme.dpf(ctx, 1.3f));
         linePaint.setPathEffect(new DashPathEffect(
                 new float[]{Theme.dpf(ctx, 5), Theme.dpf(ctx, 4)}, 0));
+        gridPaint.setStrokeWidth(Theme.dpf(ctx, 1));
+        pillTextPaint.setTextSize(Theme.dpf(ctx, 9.5f));
+        pillTextPaint.setTypeface(Theme.FONT_BOLD);
     }
 
     void setOnDaySelectedListener(OnDaySelectedListener l) {
@@ -85,8 +91,12 @@ final class BarChartView extends View {
         }
     }
 
-    int getSelectedIndex() {
-        return selectedIndex;
+    @Override protected void onDetachedFromWindow() {
+        if (animator != null) {
+            animator.cancel();
+            animator = null;
+        }
+        super.onDetachedFromWindow();
     }
 
     @Override public boolean onTouchEvent(MotionEvent event) {
@@ -131,10 +141,8 @@ final class BarChartView extends View {
         float maxRadius = Math.min(barW / 2f, Theme.dpf(getContext(), 7));
 
         // Subtle horizontal grid baseline
-        Paint grid = new Paint(Paint.ANTI_ALIAS_FLAG);
-        grid.setColor(theme.divider);
-        grid.setStrokeWidth(Theme.dpf(getContext(), 1));
-        canvas.drawLine(0, baseline, w, baseline, grid);
+        gridPaint.setColor(theme.divider);
+        canvas.drawLine(0, baseline, w, baseline, gridPaint);
 
         // Draw bars
         int labelEvery = n <= 7 ? 1 : (n <= 14 ? 2 : 5);
@@ -212,22 +220,18 @@ final class BarChartView extends View {
                 linePaint.setColor(Theme.withAlpha(theme.warning, theme.dark ? 190 : 210));
                 canvas.drawLine(0, limitY, w, limitY, linePaint);
 
-                Paint pillBg = new Paint(Paint.ANTI_ALIAS_FLAG);
-                pillBg.setColor(theme.warningSoft);
-                Paint pillText = new Paint(Paint.ANTI_ALIAS_FLAG);
-                pillText.setColor(theme.warning);
-                pillText.setTextSize(Theme.dpf(getContext(), 9.5f));
-                pillText.setTypeface(Theme.FONT_BOLD);
+                pillBgPaint.setColor(theme.warningSoft);
+                pillTextPaint.setColor(theme.warning);
                 String txt = "Limit " + DataRepository.formatBytes(limitBytes);
-                float tw = pillText.measureText(txt);
+                float tw = pillTextPaint.measureText(txt);
                 float px = Theme.dpf(getContext(), 6);
                 float ph = Theme.dpf(getContext(), 15);
                 float bx = w - tw - px * 2f;
                 float by = Math.max(0, limitY - ph - Theme.dpf(getContext(), 3));
                 rect.set(bx, by, bx + tw + px * 2f, by + ph);
-                canvas.drawRoundRect(rect, ph / 2f, ph / 2f, pillBg);
-                Paint.FontMetrics fm = pillText.getFontMetrics();
-                canvas.drawText(txt, bx + px, rect.centerY() - (fm.ascent + fm.descent) / 2f, pillText);
+                canvas.drawRoundRect(rect, ph / 2f, ph / 2f, pillBgPaint);
+                Paint.FontMetrics fm = pillTextPaint.getFontMetrics();
+                canvas.drawText(txt, bx + px, rect.centerY() - (fm.ascent + fm.descent) / 2f, pillTextPaint);
             }
         }
     }
