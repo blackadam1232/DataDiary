@@ -305,7 +305,7 @@ public class MainActivity extends Activity {
 
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setPadding(dp(12), dp(8), dp(12), dp(10));
+        bar.setPadding(dp(12), dp(8), dp(12), dp(12));
 
         String[] labels = {"Overview", "Apps", "Diary"};
         int[] icons = {R.drawable.ic_home, R.drawable.ic_apps, R.drawable.ic_diary};
@@ -328,16 +328,21 @@ public class MainActivity extends Activity {
             });
 
             FrameLayout pill = new FrameLayout(this);
-            LinearLayout.LayoutParams pillLp = new LinearLayout.LayoutParams(dp(58), dp(30));
-            pillLp.bottomMargin = dp(3);
+            LinearLayout.LayoutParams pillLp = new LinearLayout.LayoutParams(dp(64), dp(32));
+            pillLp.gravity = Gravity.CENTER_HORIZONTAL;
+            pillLp.bottomMargin = dp(4);
             ImageView iv = Icons.icon(this, icons[i], theme.textMuted, 20);
             pill.addView(iv, new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER));
             item.addView(pill, pillLp);
 
             TextView lbl = new TextView(this);
             lbl.setText(labels[i]);
+            lbl.setGravity(Gravity.CENTER);
             Theme.styleText(lbl, 11.5f, theme.textMuted, Theme.FONT_MEDIUM, false);
-            item.addView(lbl);
+            LinearLayout.LayoutParams lblLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lblLp.gravity = Gravity.CENTER_HORIZONTAL;
+            item.addView(lbl, lblLp);
 
             navItems[i] = item;
             navPills[i] = pill;
@@ -355,7 +360,7 @@ public class MainActivity extends Activity {
         int[] icons = {R.drawable.ic_home, R.drawable.ic_apps, R.drawable.ic_diary};
         for (int i = 0; i < 3; i++) {
             boolean active = (i == currentTab);
-            navPills[i].setBackground(active ? theme.rounded(this, theme.mobileSoft, 15) : null);
+            navPills[i].setBackground(active ? theme.rounded(this, theme.mobileSoft, 16) : null);
             Icons.setTinted(navIcons[i], icons[i], active ? theme.mobile : theme.textMuted);
             Theme.styleText(navLabels[i], 11.5f, active ? theme.mobile : theme.textMuted,
                     active ? Theme.FONT_BOLD : Theme.FONT_MEDIUM, false);
@@ -822,13 +827,20 @@ public class MainActivity extends Activity {
         lbl.setText(label);
         Theme.styleText(lbl, 11.5f, theme.textSecondary, Theme.FONT_MEDIUM, false);
         lblRow.addView(lbl);
-        col.addView(lblRow);
+        LinearLayout.LayoutParams lrLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lrLp.gravity = Gravity.CENTER_HORIZONTAL;
+        col.addView(lblRow, lrLp);
 
         TextView val = new TextView(this);
         val.setText(value);
+        val.setGravity(Gravity.CENTER);
         val.setPadding(0, dp(3), 0, 0);
         Theme.styleText(val, 14.5f, theme.textPrimary, Theme.FONT_BOLD, true);
-        col.addView(val);
+        LinearLayout.LayoutParams valLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        valLp.gravity = Gravity.CENTER_HORIZONTAL;
+        col.addView(val, valLp);
         return col;
     }
 
@@ -1128,6 +1140,7 @@ public class MainActivity extends Activity {
         appsProportionBar = new LinearLayout(this);
         appsProportionBar.setOrientation(LinearLayout.HORIZONTAL);
         appsProportionBar.setBackground(theme.rounded(this, theme.trackBg, 5));
+        appsProportionBar.setClipToOutline(true);
         LinearLayout.LayoutParams pbLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(8));
         pbLp.topMargin = dp(10);
@@ -1359,6 +1372,7 @@ public class MainActivity extends Activity {
         LinearLayout barTrack = new LinearLayout(this);
         barTrack.setOrientation(LinearLayout.HORIZONTAL);
         barTrack.setBackground(theme.rounded(this, theme.trackBg, 4));
+        barTrack.setClipToOutline(true);
         LinearLayout.LayoutParams btLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(5));
         btLp.topMargin = dp(6);
@@ -1716,12 +1730,17 @@ public class MainActivity extends Activity {
         badge.setBackground(theme.rounded(this, theme.surfaceAlt, 10));
         TextView dow = new TextView(this);
         dow.setText(e.millis > 0 ? dowShortFmt.format(new Date(e.millis)).toUpperCase(Locale.US) : "---");
+        dow.setGravity(Gravity.CENTER);
         Theme.styleText(dow, 9.5f, theme.textMuted, Theme.FONT_BOLD, false);
         TextView dnum = new TextView(this);
         dnum.setText(e.millis > 0 ? dayNumFmt.format(new Date(e.millis)) : "--");
+        dnum.setGravity(Gravity.CENTER);
         Theme.styleText(dnum, 14f, theme.textPrimary, Theme.FONT_BOLD, true);
-        badge.addView(dow);
-        badge.addView(dnum);
+        LinearLayout.LayoutParams badgeTextLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        badgeTextLp.gravity = Gravity.CENTER_HORIZONTAL;
+        badge.addView(dow, badgeTextLp);
+        badge.addView(dnum, new LinearLayout.LayoutParams(badgeTextLp));
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(dp(42), dp(42));
         blp.rightMargin = dp(12);
         row.addView(badge, blp);
@@ -1754,6 +1773,7 @@ public class MainActivity extends Activity {
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setBackground(theme.rounded(this, theme.trackBg, 4));
+        bar.setClipToOutline(true);
         LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(5));
         barLp.topMargin = dp(6);

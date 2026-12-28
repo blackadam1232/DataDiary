@@ -44,7 +44,8 @@ final class Icons {
         }
         int bgColor = AVATAR_PALETTE[((uid + labelHash(label)) & 0x7FFFFFFF) % AVATAR_PALETTE.length];
         float r = Theme.dpf(ctx, 10);
-        return new LetterAvatarDrawable(letter, bgColor, r);
+        int sizePx = Theme.dp(ctx, 38);
+        return new LetterAvatarDrawable(letter, bgColor, r, sizePx);
     }
 
     private static int labelHash(String s) {
@@ -53,14 +54,16 @@ final class Icons {
 
     private static final class LetterAvatarDrawable extends ShapeDrawable {
         private final String letter;
+        private final int sizePx;
         private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-        LetterAvatarDrawable(String letter, int bgColor, float cornerRadius) {
+        LetterAvatarDrawable(String letter, int bgColor, float cornerRadius, int sizePx) {
             super(new RoundRectShape(
                     new float[]{cornerRadius, cornerRadius, cornerRadius, cornerRadius,
                             cornerRadius, cornerRadius, cornerRadius, cornerRadius},
                     null, null));
             this.letter = letter;
+            this.sizePx = sizePx;
             getPaint().setAntiAlias(true);
             getPaint().setColor(bgColor);
             textPaint.setColor(0xFFFFFFFF);
@@ -68,10 +71,19 @@ final class Icons {
             textPaint.setTypeface(Theme.FONT_BOLD);
         }
 
+        @Override public int getIntrinsicWidth() {
+            return sizePx;
+        }
+
+        @Override public int getIntrinsicHeight() {
+            return sizePx;
+        }
+
         @Override protected void onDraw(Shape shape, Canvas canvas, Paint paint) {
-            shape.draw(canvas, paint);
             Rect bounds = getBounds();
-            textPaint.setTextSize(bounds.height() * 0.44f);
+            if (bounds.isEmpty()) return;
+            shape.draw(canvas, paint);
+            textPaint.setTextSize(Math.min(bounds.width(), bounds.height()) * 0.46f);
             Paint.FontMetrics fm = textPaint.getFontMetrics();
             float cy = bounds.exactCenterY() - (fm.ascent + fm.descent) / 2f;
             canvas.drawText(letter, bounds.exactCenterX(), cy, textPaint);
