@@ -1,0 +1,22 @@
+# Signing keys (NEVER commit private keystores)
+key.jks
+*.jks
+*.keystore
+
+# Build outputs
+obj/
+gen/
+dex/
+res-compiled/
+build/
+*.apk
+*.apk.idsig
+*.dex
+*.ap_
+
+# IDE & OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
