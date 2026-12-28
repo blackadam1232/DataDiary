@@ -40,36 +40,43 @@ final class Icons {
     }
 
     static Drawable letterAvatar(Context ctx, String label, int uid) {
-        final String letter;
+        String letter = "S";
         if (label != null && label.trim().length() > 0) {
             letter = label.trim().substring(0, 1).toUpperCase(Locale.US);
-        } else {
-            letter = "S";
         }
-        final int bg = AVATAR_PALETTE[((uid + labelHash(label)) & 0x7FFFFFFF) % AVATAR_PALETTE.length];
-        final float r = Theme.dpf(ctx, 10);
-        final float[] radii = new float[]{r, r, r, r, r, r, r, r};
-        final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        textPaint.setColor(0xFFFFFFFF);
-        textPaint.setTextAlign(Paint.Align.CENTER);
-        textPaint.setTypeface(Theme.FONT_BOLD);
-
-        ShapeDrawable sd = new ShapeDrawable(new RoundRectShape(radii, null, null)) {
-            @Override protected void onDraw(Shape shape, Canvas canvas, Paint paint) {
-                paint.setAntiAlias(true);
-                paint.setColor(bg);
-                shape.draw(canvas, paint);
-                Rect bounds = getBounds();
-                textPaint.setTextSize(bounds.height() * 0.44f);
-                Paint.FontMetrics fm = textPaint.getFontMetrics();
-                float cy = bounds.exactCenterY() - (fm.ascent + fm.descent) / 2f;
-                canvas.drawText(letter, bounds.exactCenterX(), cy, textPaint);
-            }
-        };
-        return sd;
+        int bgColor = AVATAR_PALETTE[((uid + labelHash(label)) & 0x7FFFFFFF) % AVATAR_PALETTE.length];
+        float r = Theme.dpf(ctx, 10);
+        return new LetterAvatarDrawable(letter, bgColor, r);
     }
 
     private static int labelHash(String s) {
         return s == null ? 0 : s.hashCode();
+    }
+
+    private static final class LetterAvatarDrawable extends ShapeDrawable {
+        private final String letter;
+        private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        LetterAvatarDrawable(String letter, int bgColor, float cornerRadius) {
+            super(new RoundRectShape(
+                    new float[]{cornerRadius, cornerRadius, cornerRadius, cornerRadius,
+                            cornerRadius, cornerRadius, cornerRadius, cornerRadius},
+                    null, null));
+            this.letter = letter;
+            getPaint().setAntiAlias(true);
+            getPaint().setColor(bgColor);
+            textPaint.setColor(0xFFFFFFFF);
+            textPaint.setTextAlign(Paint.Align.CENTER);
+            textPaint.setTypeface(Theme.FONT_BOLD);
+        }
+
+        @Override protected void onDraw(Shape shape, Canvas canvas, Paint paint) {
+            shape.draw(canvas, paint);
+            Rect bounds = getBounds();
+            textPaint.setTextSize(bounds.height() * 0.44f);
+            Paint.FontMetrics fm = textPaint.getFontMetrics();
+            float cy = bounds.exactCenterY() - (fm.ascent + fm.descent) / 2f;
+            canvas.drawText(letter, bounds.exactCenterX(), cy, textPaint);
+        }
     }
 }
