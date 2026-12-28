@@ -5,7 +5,6 @@ import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
-import android.graphics.PorterDuff;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.widget.ImageView;
@@ -34,7 +33,7 @@ final class Icons {
         iv.setImageResource(resId);
         Drawable d = iv.getDrawable();
         if (d != null) {
-            d.mutate().setColorFilter(tintColor, PorterDuff.Mode.SRC_IN);
+            d.mutate().setTint(tintColor);
         }
     }
 
@@ -63,6 +62,7 @@ final class Icons {
             }
             @Override public void setAlpha(int alpha) { p.setAlpha(alpha); }
             @Override public void setColorFilter(ColorFilter cf) { p.setColorFilter(cf); }
+            @SuppressWarnings("deprecation")
             @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
         };
     }

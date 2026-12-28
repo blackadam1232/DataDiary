@@ -6,7 +6,6 @@ import android.app.Dialog;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
@@ -46,7 +45,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 public class MainActivity extends Activity {
     private static final int TAB_OVERVIEW = 0;
     private static final int TAB_APPS = 1;
-    private static final int TAB_DIARY = 2;
 
     private DataRepository repo;
     private Theme theme;
@@ -73,7 +71,6 @@ public class MainActivity extends Activity {
     private FrameLayout contentHost;
     private LinearLayout bottomNav;
     private ImageView refreshIcon;
-    private ImageView themeIcon;
     private TextView headerSubtitle;
     private final LinearLayout[] navItems = new LinearLayout[3];
     private final View[] navPills = new View[3];
@@ -132,6 +129,7 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 
+    @SuppressWarnings("deprecation")
     private void applySystemBars() {
         Window w = getWindow();
         w.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
@@ -199,7 +197,7 @@ public class MainActivity extends Activity {
                 refreshAll(true);
             }
         });
-        themeIcon = addHeaderIconButton(header, theme.dark ? R.drawable.ic_sun : R.drawable.ic_moon, "Toggle theme", new View.OnClickListener() {
+        addHeaderIconButton(header, theme.dark ? R.drawable.ic_sun : R.drawable.ic_moon, "Toggle theme", new View.OnClickListener() {
             @Override public void onClick(View v) {
                 boolean nextDark = !repo.isDarkTheme();
                 repo.setDarkTheme(nextDark);

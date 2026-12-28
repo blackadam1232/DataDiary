@@ -156,6 +156,7 @@ final class DataRepository {
         this.prefs = this.ctx.getSharedPreferences("prefs", 0);
     }
 
+    @SuppressWarnings("deprecation")
     boolean isUsageAccessAllowed() {
         AppOpsManager ops = (AppOpsManager) ctx.getSystemService(Context.APP_OPS_SERVICE);
         if (ops == null) return false;
@@ -235,7 +236,6 @@ final class DataRepository {
         return history.contains(dayKey);
     }
 
-    @SuppressWarnings("deprecation")
     private long queryDeviceTotal(NetworkStatsManager nsm, int type, long from, long to) {
         if (nsm == null) return 0L;
         try {
