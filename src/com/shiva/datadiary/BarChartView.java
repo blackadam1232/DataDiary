@@ -69,7 +69,7 @@ final class BarChartView extends View {
     void setData(Theme theme, List<DataRepository.DayEntry> entries, long limitBytes, int mode, boolean animate) {
         this.theme = theme;
         this.entries = entries != null ? entries : Collections.<DataRepository.DayEntry>emptyList();
-        this.limitBytes = Math.max(DataRepository.MB, limitBytes);
+        this.limitBytes = Math.max(0L, limitBytes);
         this.mode = mode;
         this.selectedIndex = this.entries.isEmpty() ? -1 : this.entries.size() - 1;
 
@@ -127,7 +127,7 @@ final class BarChartView extends View {
         float chartH = Math.max(1f, getHeight() - topPad - bottomPad);
         float baseline = topPad + chartH;
 
-        long maxVal = (mode == MODE_WIFI) ? 0L : limitBytes;
+        long maxVal = (mode == MODE_WIFI || limitBytes <= 0L) ? 0L : limitBytes;
         for (DataRepository.DayEntry e : entries) {
             long v = valueFor(e);
             if (v > maxVal) maxVal = v;
@@ -171,7 +171,7 @@ final class BarChartView extends View {
                 float mh = chartH * (e.mobileBytes / (float) maxVal) * animProgress;
                 float wh = chartH * (e.wifiBytes / (float) maxVal) * animProgress;
                 if (mh > 0.5f) {
-                    int mc = e.mobileBytes > limitBytes ? theme.danger : theme.mobile;
+                    int mc = (limitBytes > 0L && e.mobileBytes > limitBytes) ? theme.danger : theme.mobile;
                     barPaint.setColor(isSel ? mc : Theme.withAlpha(mc, 215));
                     rect.set(left, baseline - mh, right, baseline);
                     canvas.drawRoundRect(rect, maxRadius, maxRadius, barPaint);
@@ -192,7 +192,7 @@ final class BarChartView extends View {
                     if (mode == MODE_WIFI) {
                         color = theme.wifi;
                     } else {
-                        color = e.mobileBytes > limitBytes ? theme.danger : theme.mobile;
+                        color = (limitBytes > 0L && e.mobileBytes > limitBytes) ? theme.danger : theme.mobile;
                     }
                     barPaint.setColor(isSel ? color : Theme.withAlpha(color, 195));
                     float yTop = Math.max(topPad, baseline - Math.max(Theme.dpf(getContext(), 3), bh));

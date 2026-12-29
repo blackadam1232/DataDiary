@@ -39,9 +39,10 @@ mkdir -p build/gen build/obj build/dex build/res-compiled
 find src build/gen -name '*.java' > build/sources.txt
 javac --release 8 -Xlint:deprecation -cp "$ANDROID_JAR" -d build/obj @build/sources.txt
 
-# 3. Convert bytecode to DEX with d8
-find build/obj -name '*.class' > build/classes.txt
-"$D8" --min-api 24 --lib "$ANDROID_JAR" --output build/dex $(cat build/classes.txt)
+# 3. Convert bytecode to DEX with d8 (via JAR to avoid arg length limits)
+rm -f build/classes.jar
+(cd build/obj && zip -q -r ../classes.jar .)
+"$D8" --min-api 24 --lib "$ANDROID_JAR" --output build/dex build/classes.jar
 
 # 4. Package classes.dex into APK
 cp build/raw.apk build/with-dex.apk

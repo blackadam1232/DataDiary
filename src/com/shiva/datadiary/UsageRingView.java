@@ -56,14 +56,14 @@ final class UsageRingView extends View {
         subPaint.setTypeface(Theme.FONT_MEDIUM);
     }
 
-    void setData(Theme theme, long usedBytes, long limitBytes, int warnPercent, boolean animate) {
+    void setData(Theme theme, long usedBytes, long limitBytes, int warnPercent, int unitMode, boolean animate) {
         this.theme = theme;
         this.warnPercent = warnPercent;
         this.rawRatio = limitBytes > 0 ? (float) ((double) usedBytes / limitBytes) : 0f;
         this.targetFraction = Math.max(0f, Math.min(1f, rawRatio));
-        this.valueText = DataRepository.formatNumberOnly(usedBytes);
-        this.unitText = DataRepository.formatUnitOnly(usedBytes);
-        this.subText = "of " + DataRepository.formatBytes(limitBytes) + " limit";
+        this.valueText = DataRepository.formatNumberOnly(usedBytes, unitMode);
+        this.unitText = DataRepository.formatUnitOnly(usedBytes, unitMode);
+        this.subText = "of " + DataRepository.formatBytes(limitBytes, unitMode) + " limit";
 
         if (animator != null) animator.cancel();
         if (animate) {

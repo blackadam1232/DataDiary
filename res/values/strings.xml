@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Data Diary</string>
+    <string name="widget_label">Data Diary Today</string>
+    <string name="widget_desc">Shows today\'s mobile data usage, remaining budget, and Wi-Fi total.</string>
 </resources>

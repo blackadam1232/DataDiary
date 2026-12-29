@@ -44,9 +44,17 @@ $sources += Get-ChildItem "build\gen" -Recurse -Filter "*.java" | ForEach-Object
 javac --release 8 -cp $androidJar -d build\obj @sources
 if ($LASTEXITCODE -ne 0) { throw "javac failed" }
 
-# 3. Convert bytecode to DEX using d8
-$classes = Get-ChildItem "build\obj" -Recurse -Filter "*.class" | ForEach-Object { $_.FullName }
-& $d8 --min-api 24 --lib $androidJar --output build\dex @classes
+# 3. Convert bytecode to DEX using d8 (via JAR to avoid Windows cmd line length limit)
+$jarExe = (Get-Command jar -ErrorAction SilentlyContinue).Source
+if (-not $jarExe) {
+    $j = Get-ChildItem "C:\Program Files\Java" -Recurse -Filter "jar.exe" -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1
+    if ($j) { $jarExe = $j.FullName }
+}
+if (-not $jarExe) { throw "jar.exe not found" }
+if (Test-Path "build\classes.jar") { Remove-Item -Force "build\classes.jar" }
+& $jarExe cf build\classes.jar -C build\obj .
+if ($LASTEXITCODE -ne 0) { throw "jar failed" }
+& $d8 --min-api 24 --lib $androidJar --output build\dex build\classes.jar
 if ($LASTEXITCODE -ne 0) { throw "d8 failed" }
 
 # 4. Add classes.dex to APK (using System.IO.Compression)
