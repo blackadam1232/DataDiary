@@ -45,7 +45,6 @@ final class PdfReportGenerator {
     private static final int C_MANUAL_SOFT = 0xFFF5F3FF;
     private static final int C_TRACK = 0xFFE2E8F0;
 
-    private static final Typeface TF_REG = Typeface.create("sans-serif", Typeface.NORMAL);
     private static final Typeface TF_MED = Typeface.create("sans-serif-medium", Typeface.NORMAL);
     private static final Typeface TF_BOLD = Typeface.create("sans-serif", Typeface.BOLD);
 

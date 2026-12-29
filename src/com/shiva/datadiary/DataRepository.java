@@ -657,7 +657,6 @@ final class DataRepository {
         }
     }
 
-    @SuppressWarnings("deprecation")
     private long queryDeviceTotal(NetworkStatsManager nsm, int type, long from, long to) {
         if (nsm == null) return 0L;
         try {
